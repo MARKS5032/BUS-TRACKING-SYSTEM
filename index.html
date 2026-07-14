@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes" />
+  <title>BusTrack Pro | Real-Time Transport Booking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,700&family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ====== NAVBAR ====== -->
+  <nav class="navbar" id="navbar">
+    <div class="container">
+      <a href="#" class="logo" onclick="showPage('page-home')">
+        <img src="images/logo-gold.png" alt="BusTrack Pro Logo" />
+        <span>BusTrack Pro</span>
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li class="nav-public"><a href="#" onclick="showPage('page-home')">Home</a></li>
+        <li class="nav-public"><a href="#" onclick="showPage('page-book')">Book</a></li>
+        <li class="nav-public"><a href="#" onclick="showPage('page-map')">Live Map</a></li>
+        <li class="nav-public"><a href="#" onclick="showPage('page-features')">Features</a></li>
+        <li class="nav-passenger" style="display:none;"><a href="#" onclick="showPage('page-passenger')"><i class="fas fa-user"></i> Dashboard</a></li>
+        <li class="nav-driver" style="display:none;"><a href="#" onclick="showPage('page-driver')"><i class="fas fa-truck"></i> Dashboard</a></li>
+        <li class="nav-admin" style="display:none;"><a href="#" onclick="showPage('page-admin')"><i class="fas fa-crown"></i> Dashboard</a></li>
+        <li class="nav-auth"><a href="#" onclick="showPage('page-login')" class="btn-gold" style="padding: 8px 22px; font-size:0.8rem;"><i class="fas fa-user"></i> Login</a></li>
+        <li class="nav-user" style="display:none;">
+          <span id="userDisplay" style="display:flex; align-items:center; gap:10px; margin-right:15px; cursor:pointer;" onclick="showPage('page-profile')">
+            <img id="userAvatar" src="" alt="Avatar" style="width:32px; height:32px; border-radius:50%; border:2px solid var(--gold); object-fit:cover;">
+            <span id="userNameDisplay" style="color:var(--gold-light);"></span>
+          </span>
+          <a href="#" onclick="showPage('page-profile')" style="color:var(--gold-light); margin-right:15px; text-decoration:none;"><i class="fas fa-user-cog"></i> Profile</a>
+          <a href="#" onclick="logout()" class="btn-gold" style="padding: 6px 18px; font-size:0.8rem; background:#c0392b; box-shadow:0 0 10px rgba(192,57,43,0.4);"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </li>
+      </ul>
+      <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ====== PAGES ====== -->
+
+  <!-- HOME -->
+  <section class="page active" id="page-home">
+    <div class="hero">
+      <div class="hero-content">
+        <h1>Real-Time <span class="gold-text">Transport</span> Booking <br />& Automated Arrival Alerts</h1>
+        <p>Book your bus, track in real-time, and get notified when your bus arrives.</p>
+        <div class="hero-buttons">
+          <a href="#" onclick="showPage('page-book')" class="btn-gold"><i class="fas fa-bus"></i> Book Now</a>
+          <a href="#" onclick="showPage('page-map')" class="btn-outline-gold"><i class="fas fa-map-marked-alt"></i> Live Tracking</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOOK -->
+  <section class="page" id="page-book">
+    <div class="search-section" style="min-height:100vh; display:flex; align-items:center;">
+      <div class="container" style="width:100%;">
+        <div class="section-title">
+          <h2>Find Your <span class="gold-text">Bus</span></h2>
+          <div class="section-divider"></div>
+          <p>Select your route, see the fare, and book your seat.</p>
+        </div>
+        <div class="search-card">
+          <form id="bookingForm" onsubmit="handleBooking(event)">
+            <div class="search-grid">
+              <div class="form-group">
+                <label><i class="fas fa-map-pin"></i> From</label>
+                <input type="text" id="bookFrom" list="stations" placeholder="Nairobi CBD" required onchange="updatePrice()" />
+              </div>
+              <div class="form-group">
+                <label><i class="fas fa-flag-checkered"></i> To</label>
+                <input type="text" id="bookTo" list="stations" placeholder="Westlands" required onchange="updatePrice()" />
+              </div>
+              <div class="form-group">
+                <label><i class="fas fa-calendar-day"></i> Date</label>
+                <input type="date" id="bookDate" value="2026-07-20" required />
+              </div>
+              <div class="form-group">
+                <label><i class="fas fa-clock"></i> Time</label>
+                <input type="time" id="bookTime" value="08:30" required />
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label><i class="fas fa-money-bill-wave"></i> Fare</label>
+                <div id="priceDisplay" style="font-size:1.8rem; font-weight:700; color:var(--gold-light);">KSh 0</div>
+                <div id="departureTimeDisplay" style="font-size:0.9rem; color:#a8b2d1;">Departure: --</div>
+              </div>
+              <div class="form-group">
+                <button type="submit" class="search-btn"><i class="fas fa-credit-card"></i> Book & Pay</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <datalist id="stations">
+      <option value="Nairobi CBD">Nairobi CBD</option>
+      <option value="Westlands">Westlands</option>
+      <option value="Kisumu">Kisumu</option>
+      <option value="Mombasa">Mombasa</option>
+      <option value="Eldoret">Eldoret</option>
+      <option value="Nakuru">Nakuru</option>
+      <option value="Thika">Thika</option>
+      <option value="Malindi">Malindi</option>
+      <option value="Kitale">Kitale</option>
+      <option value="Kakamega">Kakamega</option>
+      <option value="Bungoma">Bungoma</option>
+      <option value="Busia">Busia</option>
+      <option value="Meru">Meru</option>
+      <option value="Nyeri">Nyeri</option>
+      <option value="Embu">Embu</option>
+      <option value="Machakos">Machakos</option>
+      <option value="Kitui">Kitui</option>
+      <option value="Garissa">Garissa</option>
+      <option value="Lamu">Lamu</option>
+      <option value="Voi">Voi</option>
+      <option value="Kilifi">Kilifi</option>
+      <option value="Watamu">Watamu</option>
+      <option value="Nanyuki">Nanyuki</option>
+      <option value="Isiolo">Isiolo</option>
+      <option value="Maralal">Maralal</option>
+      <option value="Lodwar">Lodwar</option>
+      <option value="Turkana">Turkana</option>
+      <option value="Kajiado">Kajiado</option>
+      <option value="Ngong">Ngong</option>
+      <option value="Rongai">Rongai</option>
+      <option value="Ongata Rongai">Ongata Rongai</option>
+      <option value="Syokimau">Syokimau</option>
+      <option value="Athi River">Athi River</option>
+      <option value="Ruiru">Ruiru</option>
+      <option value="Juja">Juja</option>
+      <option value="Kiambu">Kiambu</option>
+      <option value="Limuru">Limuru</option>
+      <option value="Naivasha">Naivasha</option>
+      <option value="Gilgil">Gilgil</option>
+      <option value="Nyahururu">Nyahururu</option>
+      <option value="Kericho">Kericho</option>
+      <option value="Bomet">Bomet</option>
+      <option value="Homa Bay">Homa Bay</option>
+      <option value="Kisii">Kisii</option>
+      <option value="Migori">Migori</option>
+      <option value="Siaya">Siaya</option>
+      <option value="Vihiga">Vihiga</option>
+      <option value="Kapsabet">Kapsabet</option>
+      <option value="Webuye">Webuye</option>
+      <option value="Mumias">Mumias</option>
+      <option value="Butere">Butere</option>
+      <option value="Taveta">Taveta</option>
+      <option value="Wajir">Wajir</option>
+      <option value="Mandera">Mandera</option>
+    </datalist>
+  </section>
+
+  <!-- LIVE MAP -->
+  <section class="page" id="page-map">
+    <div class="map-section" style="min-height:100vh; display:flex; align-items:center;">
+      <div class="container" style="width:100%;">
+        <div class="section-title">
+          <h2>Live <span class="gold-text">Bus Tracking</span></h2>
+          <div class="section-divider"></div>
+          <p id="mapStatusMessage">Showing active buses. Drivers sharing location appear here.</p>
+        </div>
+        <div class="map-wrapper">
+          <div id="map"></div>
+          <button class="locate-btn" onclick="locateUser()" title="Find my location">
+            <i class="fas fa-crosshairs"></i>
+          </button>
+          <a href="https://www.google.com/maps/dir/?api=1&origin=Nairobi+CBD&destination=Westlands&travelmode=transit" 
+             target="_blank" 
+             class="google-maps-link">
+            <i class="fas fa-external-link-alt"></i> Open in Google Maps
+          </a>
+          <div class="map-status">
+            <i class="fas fa-circle"></i> <span id="busCount">0</span> Active buses · 
+            <span id="liveIndicator">🟢 Live</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="page" id="page-features">
+    <div class="features-section" style="min-height:100vh; display:flex; align-items:center;">
+      <div class="container" style="width:100%;">
+        <div class="section-title">
+          <h2>Why <span class="gold-text">BusTrack Pro</span></h2>
+          <div class="section-divider"></div>
+          <p>Built for efficiency, transparency, and commuter comfort.</p>
+        </div>
+        <div class="features-grid">
+          <div class="feature-item"><i class="fas fa-clock"></i><h3>Real-Time Booking</h3><p>Instant seat reservations with live availability updates.</p></div>
+          <div class="feature-item"><i class="fas fa-bell"></i><h3>Automated Notifications</h3><p>Get SMS and push alerts when your bus is 5 minutes away.</p></div>
+          <div class="feature-item"><i class="fas fa-phone-alt"></i><h3>M-Pesa Integration</h3><p>Secure and fast mobile money payments.</p></div>
+          <div class="feature-item"><i class="fas fa-chart-line"></i><h3>Operator Analytics</h3><p>Drivers and admins get dashboards to manage routes, view bookings, and optimize schedules.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGIN -->
+  <section class="page" id="page-login">
+    <div class="auth-section">
+      <div class="auth-card">
+        <div class="auth-header">
+          <img src="images/logo-gold.png" alt="Logo" style="height:50px; margin-bottom:10px;" />
+          <h2>Welcome Back</h2>
+          <p>Login to your BusTrack Pro account</p>
+        </div>
+        <form onsubmit="handleLogin(event)" autocomplete="off">
+          <div class="form-group">
+            <label><i class="fas fa-envelope"></i> Email Address</label>
+            <input type="email" id="loginEmail" placeholder="you@example.com" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-lock"></i> Password</label>
+            <div style="position:relative;">
+              <input type="password" id="loginPassword" placeholder="Enter password" required style="width:100%;" autocomplete="off" />
+              <span style="position:absolute; right:15px; top:50%; transform:translateY(-50%); cursor:pointer;" onclick="togglePasswordVisibility('loginPassword')">
+                <i class="fas fa-eye" id="loginEye"></i>
+              </span>
+            </div>
+          </div>
+          <button type="submit" class="btn-gold" style="width:100%; text-align:center; justify-content:center;">
+            <i class="fas fa-sign-in-alt"></i> Login
+          </button>
+        </form>
+        <p class="auth-switch">
+          Don't have an account? <a href="#" onclick="showPage('page-register')">Register here</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGISTER -->
+  <section class="page" id="page-register">
+    <div class="auth-section">
+      <div class="auth-card" style="max-width:500px;">
+        <div class="auth-header">
+          <img src="images/logo-gold.png" alt="Logo" style="height:50px; margin-bottom:10px;" />
+          <h2>Create Account</h2>
+          <p>Join BusTrack Pro today</p>
+        </div>
+        <form onsubmit="handleRegister(event)" novalidate>
+          <div class="form-group" style="text-align:center;">
+            <label><i class="fas fa-camera"></i> Profile Picture</label>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+              <div style="width:80px; height:80px; border-radius:50%; border:2px dashed var(--gold); overflow:hidden; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.05);">
+                <img id="profilePreview" src="" alt="Preview" style="width:100%; height:100%; object-fit:cover; display:none;" />
+                <span id="profilePlaceholder" style="color:#8892b0; font-size:0.8rem;"><i class="fas fa-user" style="font-size:2rem;"></i></span>
+              </div>
+              <input type="file" id="profileImage" accept="image/*" style="width:100%; max-width:200px; color:white; background:transparent; border:none; padding:5px;" onchange="previewImage(event)" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-user"></i> Full Name</label>
+            <input type="text" id="regName" placeholder="John Doe" required pattern="^[A-Za-zÀ-ÿ\s\-']+$" oninput="this.value = this.value.replace(/[^A-Za-zÀ-ÿ\s\-']/g, '')" />
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-envelope"></i> Email Address</label>
+            <input type="email" id="regEmail" placeholder="you@example.com" required />
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-phone"></i> Phone Number</label>
+            <input type="tel" id="regPhone" placeholder="+254 700 000 000" pattern="^[\+\d\s\-\(\)]{7,20}$" oninput="this.value = this.value.replace(/[^+\d\s\-\(\)]/g, '')" />
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-user-tag"></i> Register as</label>
+            <select id="regRole" required>
+              <option value="">Select role</option>
+              <option value="passenger">Passenger</option>
+              <option value="driver">Driver</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-building"></i> Company Name</label>
+            <input type="text" id="regCompany" placeholder="e.g. Company A" required />
+            <small style="color:#8892b0; font-size:0.75rem;">For admins & drivers; passengers can leave as "None".</small>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-lock"></i> Password</label>
+            <div style="position:relative;">
+              <input type="password" id="regPassword" placeholder="Min 8 chars with uppercase, lowercase, digit, special" required pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$" />
+              <span style="position:absolute; right:15px; top:50%; transform:translateY(-50%); cursor:pointer;" onclick="togglePasswordVisibility('regPassword')">
+                <i class="fas fa-eye" id="regPasswordEye"></i>
+              </span>
+            </div>
+            <small style="color:#8892b0; font-size:0.75rem;">At least 8 chars, 1 uppercase, 1 lowercase, 1 digit, 1 special</small>
+          </div>
+          <div class="form-group">
+            <label><i class="fas fa-check-circle"></i> Confirm Password</label>
+            <div style="position:relative;">
+              <input type="password" id="regConfirm" placeholder="Confirm password" required />
+              <span style="position:absolute; right:15px; top:50%; transform:translateY(-50%); cursor:pointer;" onclick="togglePasswordVisibility('regConfirm')">
+                <i class="fas fa-eye" id="regConfirmEye"></i>
+              </span>
+            </div>
+          </div>
+          <button type="submit" class="btn-gold" style="width:100%; text-align:center; justify-content:center;">
+            <i class="fas fa-user-plus"></i> Register
+          </button>
+        </form>
+        <p class="auth-switch">
+          Already have an account? <a href="#" onclick="showPage('page-login')">Login here</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PASSENGER DASHBOARD -->
+  <section class="page" id="page-passenger">
+    <div class="dashboard-section">
+      <div class="container">
+        <div class="dashboard-header">
+          <div style="display:flex; align-items:center; gap:20px; justify-content:center; flex-wrap:wrap;">
+            <img id="passengerAvatar" src="" alt="Avatar" style="width:70px; height:70px; border-radius:50%; border:3px solid var(--gold); object-fit:cover;" />
+            <div>
+              <h2><i class="fas fa-user" style="color:var(--gold-light);"></i> Passenger Dashboard</h2>
+              <p>Welcome, <span id="passengerName" style="color:var(--gold-light); font-weight:600;">User</span>!</p>
+            </div>
+          </div>
+        </div>
+        <div class="dashboard-grid">
+          <!-- Upcoming Trips -->
+          <div class="dash-card">
+            <i class="fas fa-clock"></i>
+            <h3>Upcoming Trips</h3>
+            <div id="upcomingTrips"><p>No upcoming trips.</p></div>
+          </div>
+          <!-- Track Bus -->
+          <div class="dash-card" style="border-color: var(--gold);">
+            <i class="fas fa-bus" style="color:var(--gold-light);"></i>
+            <h3>Track Booked Bus</h3>
+            <p>View live location of your assigned bus.</p>
+            <button class="dash-btn" onclick="trackBookedBus()" style="background:var(--gold); color:var(--navy);"><i class="fas fa-map-marked-alt"></i> Track Now</button>
+          </div>
+          <!-- Live Notifications -->
+          <div class="dash-card" style="border-color: var(--gold);">
+            <i class="fas fa-bullhorn" style="color:var(--gold-light);"></i>
+            <h3>Live Notifications</h3>
+            <div id="passengerNotifications" style="max-height:80px; overflow-y:auto; text-align:left; font-size:0.9rem;">
+              <p style="color:#8892b0;">No new notifications.</p>
+            </div>
+          </div>
+          <!-- Booking History -->
+          <div class="dash-card">
+            <i class="fas fa-history"></i>
+            <h3>Booking History</h3>
+            <div id="bookingHistory"><p>No history.</p></div>
+          </div>
+          <!-- NEW: Available Routes (spans 2 columns) -->
+          <div class="dash-card" style="border-color: var(--gold); grid-column: span 2;">
+            <i class="fas fa-route" style="color:var(--gold-light);"></i>
+            <h3>Available Routes</h3>
+            <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+              <input type="text" id="routeSearch" placeholder="Search by company or route..." style="flex:1; min-width:200px; padding:10px; border-radius:10px; background:rgba(255,255,255,0.1); border:1px solid var(--gold); color:white;" oninput="renderAvailableRoutes()" />
+            </div>
+            <div id="availableRoutesList" style="max-height:200px; overflow-y:auto; text-align:left; font-size:0.9rem;">
+              <p style="color:#8892b0;">Loading routes...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DRIVER DASHBOARD -->
+  <section class="page" id="page-driver">
+    <div class="dashboard-section">
+      <div class="container">
+        <div class="dashboard-header">
+          <div style="display:flex; align-items:center; gap:20px; justify-content:center; flex-wrap:wrap;">
+            <img id="driverAvatar" src="" alt="Avatar" style="width:70px; height:70px; border-radius:50%; border:3px solid var(--gold); object-fit:cover;" />
+            <div>
+              <h2><i class="fas fa-truck" style="color:var(--gold-light);"></i> Driver Dashboard</h2>
+              <p>Welcome, <span id="driverName" style="color:var(--gold-light); font-weight:600;">Driver</span>!</p>
+            </div>
+          </div>
+        </div>
+        <div class="dashboard-grid">
+          <div class="dash-card">
+            <i class="fas fa-bus"></i>
+            <h3>Assigned Bus</h3>
+            <p id="driverBus">Not assigned</p>
+          </div>
+          <div class="dash-card">
+            <i class="fas fa-route"></i>
+            <h3>Assigned Route</h3>
+            <p id="driverRoute">Not assigned</p>
+          </div>
+          <div class="dash-card">
+            <i class="fas fa-users"></i>
+            <h3>Passengers</h3>
+            <p id="driverPassengers">0</p>
+          </div>
+          <div class="dash-card" style="border-color: var(--gold); grid-column: span 2;">
+            <i class="fas fa-bullhorn" style="color:var(--gold-light);"></i>
+            <h3>Broadcast Notification</h3>
+            <p>Send a message to all passengers on your route.</p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:10px 0;">
+              <input type="text" id="broadcastMessage" placeholder="e.g. Arriving in 5 min" style="flex:1; min-width:200px; padding:10px; border-radius:10px; background:rgba(255,255,255,0.1); border:1px solid var(--gold); color:white;">
+              <button class="dash-btn" onclick="broadcastNotification()" style="background:var(--gold); color:var(--navy); font-weight:700;">
+                <i class="fas fa-paper-plane"></i> Broadcast
+              </button>
+            </div>
+            <small style="display:block; color:#8892b0;">All passengers booked on your route will see this.</small>
+          </div>
+          <div class="dash-card" style="border-color: var(--gold); grid-column: span 2;">
+            <i class="fas fa-share-alt" style="color:var(--gold-light);"></i>
+            <h3>Live Location Sharing</h3>
+            <p id="sharingStatus" style="font-weight:600; color:#e74c3c;">🔴 Not sharing</p>
+            <button id="shareToggleBtn" class="dash-btn" onclick="toggleLocationSharing()" style="background:var(--gold); color:var(--navy); font-weight:700;">
+              📍 Start Sharing
+            </button>
+            <small style="display:block; margin-top:8px; color:#8892b0;">Allow browser location permission.</small>
+          </div>
+          <!-- NEW: Company Routes & Buses (spans 2 columns) -->
+          <div class="dash-card" style="border-color: var(--gold); grid-column: span 2;">
+            <i class="fas fa-building" style="color:var(--gold-light);"></i>
+            <h3>Company Routes & Buses</h3>
+            <div id="companyOverview" style="max-height:200px; overflow-y:auto; text-align:left; font-size:0.9rem;">
+              <p style="color:#8892b0;">Loading company data...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN DASHBOARD -->
+  <section class="page" id="page-admin">
+    <div class="dashboard-section">
+      <div class="container">
+        <div class="dashboard-header">
+          <div style="display:flex; align-items:center; gap:20px; justify-content:center; flex-wrap:wrap;">
+            <img id="adminAvatar" src="" alt="Avatar" style="width:70px; height:70px; border-radius:50%; border:3px solid var(--gold); object-fit:cover;" />
+            <div>
+              <h2><i class="fas fa-crown" style="color:var(--gold-light);"></i> Admin Dashboard</h2>
+              <p>Welcome, <span id="adminName" style="color:var(--gold-light); font-weight:600;">Admin</span>!</p>
+            </div>
+          </div>
+        </div>
+        <div class="dashboard-tabs">
+          <button class="tab-btn active" onclick="switchAdminTab('manageUsers')">👥 Manage Users</button>
+          <button class="tab-btn" onclick="switchAdminTab('manageBuses')">🚌 Manage Buses</button>
+          <button class="tab-btn" onclick="switchAdminTab('manageRoutes')">🗺️ Manage Routes</button>
+        </div>
+        <div id="adminContent">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="page" id="page-profile">
+    <div class="profile-section">
+      <div class="container" style="max-width:600px;">
+        <div class="profile-card">
+          <div class="profile-header">
+            <h2><i class="fas fa-user-circle" style="color:var(--gold-light);"></i> My Profile</h2>
+            <p>View and update your personal details</p>
+          </div>
+          <div class="profile-avatar-wrapper">
+            <img id="profilePageAvatar" src="images/logo-gold.png" alt="Profile Picture">
+            <div class="profile-avatar-overlay" onclick="document.getElementById('profilePageImageInput').click();">
+              <i class="fas fa-camera"></i>
+              <span>Change Photo</span>
+            </div>
+            <input type="file" id="profilePageImageInput" accept="image/*" style="display:none;" onchange="previewProfileImage(event)">
+          </div>
+          <div class="profile-form">
+            <div class="form-group">
+              <label><i class="fas fa-user"></i> Full Name</label>
+              <input type="text" id="profilePageName" placeholder="Your name" pattern="^[A-Za-zÀ-ÿ\s\-']+$" oninput="this.value = this.value.replace(/[^A-Za-zÀ-ÿ\s\-']/g, '')" />
+            </div>
+            <div class="form-group">
+              <label><i class="fas fa-envelope"></i> Email Address</label>
+              <input type="email" id="profilePageEmail" disabled style="opacity:0.7; cursor:not-allowed;" />
+              <small style="color:#8892b0;">Email cannot be changed.</small>
+            </div>
+            <div class="form-group">
+              <label><i class="fas fa-phone"></i> Phone Number</label>
+              <input type="tel" id="profilePagePhone" placeholder="+254 700 000 000" pattern="^[\+\d\s\-\(\)]{7,20}$" oninput="this.value = this.value.replace(/[^+\d\s\-\(\)]/g, '')" />
+            </div>
+            <div class="form-group">
+              <label><i class="fas fa-user-tag"></i> Role</label>
+              <input type="text" id="profilePageRole" disabled style="opacity:0.7; cursor:not-allowed;" />
+            </div>
+            <div class="form-group">
+              <label><i class="fas fa-building"></i> Company</label>
+              <input type="text" id="profilePageCompany" disabled style="opacity:0.7; cursor:not-allowed;" />
+            </div>
+            <button class="btn-gold" onclick="updateProfile()" style="width:100%; justify-content:center; margin-top:10px;">
+              <i class="fas fa-save"></i> Save Changes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAYMENT MODAL -->
+  <div id="paymentModal" class="payment-modal" style="display:none;">
+    <div class="payment-modal-content">
+      <div class="payment-modal-header">
+        <h2><i class="fas fa-credit-card" style="color:var(--gold-light);"></i> Complete Payment</h2>
+        <span class="payment-modal-close" onclick="closePaymentModal()">&times;</span>
+      </div>
+      <div id="paymentDetails" style="text-align:center; margin-bottom:20px;">
+        <p style="font-size:1.2rem;">Route: <strong id="paymentRoute"></strong></p>
+        <p style="font-size:1.8rem; font-weight:700; color:var(--gold-light);">Amount: KSh <span id="paymentAmount"></span></p>
+      </div>
+      <div class="payment-methods">
+        <button class="payment-method-btn active" onclick="selectPaymentMethod('mpesa')" id="btnMpesa">
+          <i class="fas fa-mobile-alt"></i> M-Pesa
+        </button>
+        <button class="payment-method-btn" onclick="selectPaymentMethod('card')" id="btnCard">
+          <i class="fas fa-credit-card"></i> Credit Card
+        </button>
+      </div>
+      <div id="paymentFormContainer">
+        <div id="mpesaForm" class="payment-form">
+          <div class="form-group">
+            <label><i class="fas fa-phone"></i> M-Pesa Phone Number</label>
+            <input type="tel" id="mpesaPhone" placeholder="e.g. 0700123456" required />
+            <small style="color:#8892b0;">You will receive a prompt on your phone.</small>
+          </div>
+          <button class="btn-gold" onclick="processMpesaPayment()" style="width:100%; justify-content:center;">
+            <i class="fas fa-check-circle"></i> Pay with M-Pesa
+          </button>
+        </div>
+        <div id="cardForm" class="payment-form" style="display:none;">
+          <div class="form-group">
+            <label><i class="fas fa-credit-card"></i> Card Number</label>
+            <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" />
+          </div>
+          <div style="display:flex; gap:15px;">
+            <div class="form-group" style="flex:1;">
+              <label>Expiry (MM/YY)</label>
+              <input type="text" id="cardExpiry" placeholder="MM/YY" maxlength="5" />
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>CVV</label>
+              <input type="password" id="cardCvv" placeholder="123" maxlength="4" />
+            </div>
+          </div>
+          <button class="btn-gold" onclick="processCardPayment()" style="width:100%; justify-content:center;">
+            <i class="fas fa-check-circle"></i> Pay with Card
+          </button>
+        </div>
+      </div>
+      <p style="margin-top:20px; font-size:0.85rem; color:#8892b0;">Demo payment – no real money will be charged.</p>
+    </div>
+  </div>
+
+  <!-- EDIT ROUTE MODAL (Admin) -->
+<div id="editRouteModal" class="payment-modal" style="display:none;">
+  <div class="payment-modal-content">
+    <div class="payment-modal-header">
+      <h2><i class="fas fa-edit" style="color:var(--gold-light);"></i> Edit Route</h2>
+      <span class="payment-modal-close" onclick="closeEditRouteModal()">&times;</span>
+    </div>
+    <div id="editRouteForm">
+      <input type="hidden" id="editRouteId" />
+      <div class="form-group">
+        <label>From</label>
+        <input type="text" id="editRouteFrom" list="stations" placeholder="e.g. Nairobi CBD" style="background:transparent; color:white; border:1px solid var(--gold); padding:8px; width:100%;" />
+      </div>
+      <div class="form-group">
+        <label>To</label>
+        <input type="text" id="editRouteTo" list="stations" placeholder="e.g. Westlands" style="background:transparent; color:white; border:1px solid var(--gold); padding:8px; width:100%;" />
+      </div>
+      <div class="form-group">
+        <label>Departure Date</label>
+        <input type="date" id="editRouteDate" style="background:transparent; color:white; border:1px solid var(--gold); padding:8px; width:100%;" />
+      </div>
+      <div class="form-group">
+        <label>Departure Time</label>
+        <input type="time" id="editRouteTime" style="background:transparent; color:white; border:1px solid var(--gold); padding:8px; width:100%;" />
+      </div>
+      <div class="form-group">
+        <label>Fare (KSh)</label>
+        <input type="number" id="editRouteFare" placeholder="150" style="background:transparent; color:white; border:1px solid var(--gold); padding:8px; width:100%;" />
+      </div>
+      <button class="btn-gold" onclick="updateRoute()" style="width:100%; justify-content:center; margin-top:10px;">
+        <i class="fas fa-save"></i> Update Route
+      </button>
+    </div>
+  </div>
+</div>
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="socials">
+        <a href="#"><i class="fab fa-facebook-f"></i></a>
+        <a href="#"><i class="fab fa-twitter"></i></a>
+        <a href="#"><i class="fab fa-instagram"></i></a>
+        <a href="#"><i class="fab fa-youtube"></i></a>
+      </div>
+      <p>&copy; 2026 BusTrack Pro. Built for Kiriri Women's University of Science & Technology (DIT Project).</p>
+      <p style="margin-top: 8px; font-size: 0.8rem;">Real-Time Transport Booking with Automated Bus Notification on Arrival</p>
+    </div>
+  </footer>
+
+  <button class="notification-demo" onclick="triggerNotification()">
+    <i class="fas fa-bell"></i> <span id="notifBadge">Test Alert</span>
+  </button>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+  </script>
+  <!-- Custom JS -->
+  <script src="script.js"></script>
+</body>
+</html>
